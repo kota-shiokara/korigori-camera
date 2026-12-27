@@ -1,1 +1,21 @@
-# korigori-camera
+# もうこりごりカメラ (Compose for Web / Kotlin/Wasm)
+
+困り顔をすると、顔に向かってアイリスアウトするネタアプリ。
+
+- 開発: `./gradlew :composeApp:wasmJsBrowserDevelopmentRun`
+- 本番ビルド: `./gradlew :composeApp:wasmJsBrowserDistribution`
+  → `composeApp/build/dist/wasmJs/productionExecutable/` (localhost か https で配信する)
+
+## 構成 (`composeApp/src/wasmJsMain/kotlin/korigori/`)
+
+- `App.kt` 画面 / `Ochi.kt` アイリスアウトとセリフ、間の長さ
+- `Game.kt` 進行と発動判定 / `Korigori.kt` こりごり度の採点
+- `Browser.kt` カメラ・MediaPipe・WebAudioとのJS連携
+
+映像はDOMの `<video>` のまま下に敷き、透明にしたComposeのキャンバスを重ねている。
+
+`resources/vendor/` は MediaPipe Tasks Vision 1.5.0 (Apache-2.0、`vision.js` は利用統計の送信先だけ無効化)。
+フォントは Yusei Magic と Dela Gothic One (OFL)。
+
+`main` にpushすると、GitHub ActionsがビルドしてGitHub Pagesに公開する
+(初回だけ Settings → Pages → Source を「GitHub Actions」にする)。

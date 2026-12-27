@@ -44,6 +44,7 @@ import korigori.res.Res
 import korigori.res.dela_gothic
 import korigori.res.yusei_magic
 import kotlinx.browser.document
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.preloadFont
@@ -142,15 +143,21 @@ private fun Hud(game: Game, hand: FontFamily) = Box(Modifier.fillMaxSize(), Alig
     }
 }
 
+private const val CAMERA_REST_MS = 15_000L
+
 @Composable
-private fun EndScreen(game: Game, hand: FontFamily) = Column(
-    Modifier.fillMaxSize().background(Color.Black).padding(16.dp),
-    Arrangement.spacedBy(36.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-) {
-    Text("おしまい", color = Color.White, fontFamily = hand, fontSize = 60.sp, lineHeight = 70.sp)
-    Buttons {
-        PopButton("懲りずにもう一回", hand) { game.again() }
-        PopButton("タイトルへ", hand) { game.toTitle() }
+private fun EndScreen(game: Game, hand: FontFamily) {
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { delay(CAMERA_REST_MS); game.restCamera() }
+    Column(
+        Modifier.fillMaxSize().background(Color.Black).padding(16.dp),
+        Arrangement.spacedBy(36.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+    ) {
+        Text("おしまい", color = Color.White, fontFamily = hand, fontSize = 60.sp, lineHeight = 70.sp)
+        Buttons {
+            PopButton("懲りずにもう一回", hand, !game.busy) { scope.launch { game.again() } }
+            PopButton("タイトルへ", hand, !game.busy) { game.toTitle() }
+        }
     }
 }
 

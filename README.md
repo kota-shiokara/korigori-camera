@@ -19,3 +19,5 @@
 
 `main` にpushすると、GitHub ActionsがビルドしてGitHub Pagesに公開する
 (初回だけ Settings → Pages → Source を「GitHub Actions」にする)。
+
+使っている技術の詳しい説明は [docs/technology.md](docs/technology.md)。

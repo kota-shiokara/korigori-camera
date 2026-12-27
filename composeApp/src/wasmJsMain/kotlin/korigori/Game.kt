@@ -26,7 +26,9 @@ class Game {
     private var tracker: FaceTracker? = null
     private val base = mutableMapOf<String, Float>()
     private var over = 0L
-    private var startedAt = 0L
+    private var startedAt: Long? = null // オチの2フレーム目で決まる
+    private var armed = false
+    private var cameraOn = false
     private var now = 0L
     private var lastFrame = -1.0
 
@@ -42,6 +44,7 @@ class Game {
                 },
             )
         }
+        cameraOn = true
         load()
         source = Source.Camera
         live()
@@ -84,15 +87,25 @@ class Game {
 
     fun ochi() {
         if (mode != Mode.Live) return
-        startedAt = now; elapsed = 0
+        startedAt = null; armed = false; elapsed = 0
         mode = Mode.Ochi
-        Jingle.play()
     }
 
-    fun again() = if (source == Source.Camera) live() else playPhoto()
+    suspend fun again() = when {
+        source == Source.Photo -> playPhoto()
+        cameraOn -> live()
+        else -> startCamera()
+    }
+
+    /** 「おしまい」で放置されたらカメラを切る。次に遊ぶときに開き直す */
+    fun restCamera() {
+        if (busy || mode != Mode.End) return
+        Stage.stopCamera(); cameraOn = false
+    }
 
     fun toTitle(text: String = WELCOME) {
-        Stage.stopCamera(); Stage.show(null)
+        Stage.stopCamera(); cameraOn = false
+        Stage.show(null)
         message = text
         mode = Mode.Title
     }
@@ -110,7 +123,10 @@ class Game {
             }
         }
         if (mode == Mode.Ochi) {
-            elapsed = now - startedAt
+            // 直後のフレームの時刻は、時間のかかる顔認識より前のことがある。演出が飛ばないように次のフレームから数える
+            if (!armed) { armed = true; return }
+            val start = startedAt ?: now.also { startedAt = it; Jingle.play() }
+            elapsed = now - start
             if (elapsed > Ochi.END) mode = Mode.End
         }
     }
@@ -138,9 +154,10 @@ class Game {
             else korigori(it.shapes)
         } ?: return false
         face = if (old == null) best.face else Face((old.x + best.face.x) / 2, (old.y + best.face.y) / 2, (old.r + best.face.r) / 2)
-        val s = korigori(best.shapes, if (all.size == 1) base else emptyMap())
+        if (all.size > 1) base.clear() // 誰の素の顔か分からなくなるので、1人に戻ったら覚え直す
+        val s = korigori(best.shapes, base)
         score += (s - score) * 0.45f
-        if (score < 0.3f) for ((k, v) in best.shapes) base[k] = base[k]?.let { it + (v - it) * 0.03f } ?: v
+        if (all.size == 1 && score < 0.3f) for ((k, v) in best.shapes) base[k] = base[k]?.let { it + (v - it) * 0.03f } ?: v
         return true
     }
 }

@@ -1,7 +1,15 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>もうこりごりカメラ Compose版</title>
-<meta name="claude:search" content="カメラに向かって「もうこりごりだよ〜」という困り顔をすると、昔のギャグアニメのオチのように、画面が顔に向かって丸く閉じていくネタアプリ。写真でも遊べる。Compose Multiplatform for Web (Kotlin/Wasm) 製。赤い同心円のアニメ風タイトル画面。アイリスアウト、表情認識カメラ。">
+<title>もうこりごりカメラ</title>
+<meta name="description" content="困り顔をすると、昔のギャグアニメみたいなオチがつくカメラ。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="もうこりごりカメラ">
+<meta property="og:description" content="困り顔をすると、昔のギャグアニメみたいなオチがつくカメラ。">
+<meta property="og:url" content="https://kota-shiokara.github.io/korigori-camera/">
+<meta property="og:image" content="https://kota-shiokara.github.io/korigori-camera/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 html,body{height:100%;margin:0;background:#000;overflow:hidden}
@@ -9,14 +17,25 @@ html,body{height:100%;margin:0;background:#000;overflow:hidden}
 #vid,#photo{position:fixed;display:none}
 #vid{inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #app{position:fixed;inset:0}
-#boot{position:fixed;inset:0;display:grid;place-content:center;background:#e2341d;color:#fff;font:20px/1.5 sans-serif}
-#share{position:fixed;top:8px;right:12px;z-index:5}
+#boot{position:fixed;inset:0;display:grid;place-content:center;padding:24px;text-align:center;background:#e2341d;color:#fff;font:20px/1.5 sans-serif}
 </style></head><body>
 <video id="vid" playsinline muted></video>
 <canvas id="photo"></canvas>
 <div id="app"></div>
-<div id="boot">読み込み中</div>
-<claude-share id="share"></claude-share>
+<div id="boot" role="status">読み込み中</div>
+<script>
+// 起動できなかったときに「読み込み中」のまま待たせない
+{
+  const fail = text => { const b = document.getElementById('boot'); if (b) b.textContent = text; };
+  const gc = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]); // WasmGCの型だけを持つ最小のモジュール
+  const ok = typeof WebAssembly === 'object' && WebAssembly.validate(gc);
+  const old = 'このブラウザでは動きません。SafariやChromeの最新版で開いてください';
+  if (!ok) fail(old);
+  for (const type of ['error', 'unhandledrejection']) {
+    addEventListener(type, () => fail(ok ? '読み込めませんでした。通信環境を確認して、ページを開き直してください' : old), true);
+  }
+}
+</script>
 <script src="vendor/vision.js"></script>
 <script src="korigori.js"></script>
 </body></html>

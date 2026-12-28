@@ -9,7 +9,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,19 +31,32 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,7 +82,7 @@ private val Yellow = Color(0xFFFFD53D)
 private val Ink = Color(0xFF160705)
 private val Skin = Color(0xFFFFE0BD)
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 fun main() = ComposeViewport(document.getElementById("app")!!) { App() }
 
 @OptIn(ExperimentalResourceApi::class)
@@ -83,27 +110,42 @@ private fun App() {
 @Composable
 private fun TitleScreen(game: Game, logo: FontFamily, hand: FontFamily) {
     val scope = rememberCoroutineScope()
-    BoxWithConstraints(Modifier.fillMaxSize().drawBehind {
-        val c = Offset(size.width / 2, size.height * 0.44f)
-        val step = size.minDimension * 0.09f
-        drawRect(Red)
-        for (i in (size.maxDimension / step).toInt() + 1 downTo 1) drawCircle(if (i % 2 == 0) Deep else Red, i * step, c)
-    }) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().drawBehind {
+            val c = Offset(size.width / 2, size.height * 0.44f)
+            val step = size.minDimension * 0.09f
+            drawRect(Red)
+            for (i in (size.maxDimension / step).toInt() + 1 downTo 1) drawCircle(if (i % 2 == 0) Deep else Red, i * step, c)
+        },
+    ) {
         val art = minOf(maxHeight * 0.44f, maxWidth * 0.72f)
         val logoSize = (maxWidth.value * 0.085f).coerceIn(28f, 52f).sp
         Column(
             Modifier.fillMaxWidth().heightIn(min = maxHeight).verticalScroll(rememberScrollState()).padding(16.dp),
-            Arrangement.spacedBy(18.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+            Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+            Alignment.CenterHorizontally,
         ) {
             val style = TextStyle(fontFamily = logo, fontSize = logoSize)
             Box {
-                Text("もうこりごりカメラ", Modifier.semantics { contentDescription = "" }, Ink, maxLines = 1,
-                    style = style.copy(drawStyle = with(androidx.compose.ui.platform.LocalDensity.current) { Stroke(10.dp.toPx(), join = StrokeJoin.Round) }))
+                Text(
+                    "もうこりごりカメラ",
+                    Modifier.semantics { contentDescription = "" },
+                    Ink,
+                    maxLines = 1,
+                    style = style.copy(drawStyle = with(LocalDensity.current) { Stroke(10.dp.toPx(), join = StrokeJoin.Round) }),
+                )
                 Text("もうこりごりカメラ", color = Color.White, maxLines = 1, style = style)
             }
             CryingFace(art)
-            Text(game.message, Modifier.background(Ink, RoundedCornerShape(14.dp)).padding(18.dp, 8.dp),
-                Color.White, fontFamily = hand, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
+            Text(
+                game.message,
+                Modifier.background(Ink, RoundedCornerShape(14.dp)).padding(18.dp, 8.dp),
+                Color.White,
+                fontFamily = hand,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                textAlign = TextAlign.Center,
+            )
             Buttons {
                 PopButton("カメラではじめる", hand, !game.busy) { scope.launch { game.startCamera() } }
                 PopButton("写真でやる", hand, !game.busy, Color.White) { scope.launch { game.startPhoto() } }
@@ -117,7 +159,8 @@ private fun Hud(game: Game, hand: FontFamily) = Box(Modifier.fillMaxSize(), Alig
     Column(
         Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000))))
             .padding(16.dp, 44.dp, 16.dp, 20.dp),
-        Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
+        Arrangement.spacedBy(8.dp),
+        Alignment.CenterHorizontally,
     ) {
         Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), Arrangement.SpaceBetween) {
             Text("こりごり度", color = Color.White, fontFamily = hand, fontSize = 16.sp)
@@ -125,14 +168,23 @@ private fun Hud(game: Game, hand: FontFamily) = Box(Modifier.fillMaxSize(), Alig
         }
         // ゲージの上のつまみが「オチが発動するライン」
         Slider(
-            game.line, { game.line = it.coerceAtLeast(0.1f) },
+            game.line,
+            { game.line = it.coerceAtLeast(0.1f) },
             Modifier.widthIn(max = 560.dp).fillMaxWidth().semantics { contentDescription = "オチが発動するライン" },
             thumb = { Box(Modifier.size(14.dp, 40.dp).background(Color.White, CircleShape).border(3.dp, Ink, CircleShape)) },
             track = {
                 Canvas(Modifier.fillMaxWidth().height(20.dp)) {
                     drawRoundRect(Color(0x55FFFFFF), cornerRadius = CornerRadius(size.height / 2))
                     val w = size.width * game.score
-                    if (w > 1f) drawRoundRect(Brush.horizontalGradient(listOf(Yellow, Red), endX = size.width), size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2))
+                    if (w >
+                        1f
+                    ) {
+                        drawRoundRect(
+                            Brush.horizontalGradient(listOf(Yellow, Red), endX = size.width),
+                            size = Size(w, size.height),
+                            cornerRadius = CornerRadius(size.height / 2),
+                        )
+                    }
                 }
             },
         )
@@ -148,10 +200,14 @@ private const val CAMERA_REST_MS = 15_000L
 @Composable
 private fun EndScreen(game: Game, hand: FontFamily) {
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { delay(CAMERA_REST_MS); game.restCamera() }
+    LaunchedEffect(Unit) {
+        delay(CAMERA_REST_MS)
+        game.restCamera()
+    }
     Column(
         Modifier.fillMaxSize().background(Color.Black).padding(16.dp),
-        Arrangement.spacedBy(36.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+        Arrangement.spacedBy(36.dp, Alignment.CenterVertically),
+        Alignment.CenterHorizontally,
     ) {
         Text("おしまい", color = Color.White, fontFamily = hand, fontSize = 60.sp, lineHeight = 70.sp)
         Buttons {
@@ -202,12 +258,18 @@ private fun CryingFace(size: Dp) = Canvas(Modifier.size(size).semantics { conten
     fun line(w: Float) = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round)
     scale(this.size.width / 300f, Offset.Zero) {
         val c = Offset(150f, 150f)
-        fun shape(p: Path, fill: Color, edge: Color = Ink, w: Float = 6f) { drawPath(p, fill); drawPath(p, edge, style = line(w)) }
+        fun shape(p: Path, fill: Color, edge: Color = Ink, w: Float = 6f) {
+            drawPath(p, fill)
+            drawPath(p, edge, style = line(w))
+        }
         drawCircle(Ink, 148f, c)
         drawCircle(Color(0xFF7FD0EE), 128f, c)
-        clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, 128f)) }) {
+        clipPath(Path().apply { addOval(Rect(c, 128f)) }) {
             shape(Art.body, Yellow)
-            for (x in listOf(62f, 238f)) { drawCircle(Skin, 20f, Offset(x, 168f)); drawCircle(Ink, 20f, Offset(x, 168f), style = line(6f)) }
+            for (x in listOf(62f, 238f)) {
+                drawCircle(Skin, 20f, Offset(x, 168f))
+                drawCircle(Ink, 20f, Offset(x, 168f), style = line(6f))
+            }
             shape(Art.head, Skin)
             shape(Art.hair, Ink)
             drawPath(Art.brows, Ink, style = line(8f))

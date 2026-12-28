@@ -12,9 +12,13 @@ private external class AudioContext : JsAny {
     fun resume(): Promise<JsAny?>
 }
 
-private external interface AudioNode : JsAny { fun connect(to: AudioNode): AudioNode }
+private external interface AudioNode : JsAny {
+    fun connect(to: AudioNode): AudioNode
+}
 
-private external interface GainNode : AudioNode { val gain: AudioParam }
+private external interface GainNode : AudioNode {
+    val gain: AudioParam
+}
 
 private external interface OscillatorNode : AudioNode {
     var type: String

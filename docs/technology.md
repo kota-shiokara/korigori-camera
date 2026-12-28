@@ -75,13 +75,21 @@ Composeは画面を白で塗ってから描くため、最初に `BlendMode.Clea
 
 閉じている間も顔を追い続ける。
 
-## 音（`Browser.kt` の `Jingle`）
+## 音（`Jingle.kt`）
 
 音声ファイルは使わず、オシレーターの音程と音量を動かして、その場で合成する。ブラウザの自動再生制限があるため、開始ボタンを押したときに音を使えるようにしている。
 
-## JavaScriptとの連携（`Browser.kt`）
+## ブラウザ機能との連携
 
-カメラ、MediaPipe、Web Audio の呼び出しを1ファイルに集めている。ほかのファイルが `document` に触るのは、起動処理（`App.kt`）だけ。
+JavaScriptのコードは書かず、型の付いたKotlinから呼び出す。
+
+| ファイル | 役割 | 型の出どころ |
+|---|---|---|
+| `Camera.kt` | カメラ、写真、映像の表示 | `kotlinx-browser` |
+| `FaceTracker.kt` | MediaPipeの読み込みと顔の検出 | 自作の `external` 宣言 |
+| `Jingle.kt` | Web Audio | 自作の `external` 宣言 |
+
+`external` 宣言は「JavaScript側にこれがある」という約束で、間違っていてもビルドは通る。MediaPipeを更新したら、実際に動かして確かめること。Kotlinだけで書けないのは空のオブジェクトを作る部分だけで、`JsObject.kt` に残している。
 
 注意点: Skiaの読み込みが終わる前に `Path` などを作ると落ちる。ファイル直下の変数には置かず、`App.kt` の `Art` のように、初めて使うときに作られる `object` に入れる。
 

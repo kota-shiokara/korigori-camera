@@ -35,7 +35,7 @@ class Game {
     suspend fun startCamera() = begin {
         message = "カメラの許可をお願いします"
         val error = Stage.openCamera()
-        if (error.isNotEmpty()) {
+        if (error != null) {
             return@begin toTitle(
                 when (error) {
                     "NotFoundError" -> "カメラが見つかりません。\n写真でどうぞ"
@@ -51,10 +51,10 @@ class Game {
     }
 
     suspend fun startPhoto() = begin {
-        when (Stage.pickPhoto()) {
-            "" -> { load(); playPhoto() }
-            "bad" -> toTitle("この写真は開けませんでした。\nJPEGかPNGでどうぞ")
-        }
+        val file = Stage.pickPhoto() ?: return@begin
+        if (!Stage.loadPhoto(file)) return@begin toTitle("この写真は開けませんでした。\nJPEGかPNGでどうぞ")
+        load()
+        playPhoto()
     }
 
     private suspend fun begin(block: suspend () -> Unit) {

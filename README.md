@@ -10,7 +10,8 @@
 
 - `App.kt` 画面 / `Ochi.kt` アイリスアウトとセリフ、間の長さ
 - `Game.kt` 進行と発動判定 / `Korigori.kt` こりごり度の採点
-- `Browser.kt` カメラ・MediaPipe・WebAudioとのJS連携
+- `Camera.kt` カメラと写真 / `FaceTracker.kt` 顔認識 / `Jingle.kt` 音
+- `JsObject.kt` ブラウザに渡す設定を作る小さな共通部品
 
 映像はDOMの `<video>` のまま下に敷き、透明にしたComposeのキャンバスを重ねている。
 

@@ -13,15 +13,25 @@ private const val HOLD_MS = 350 // この時間こりごり顔が続いたら発
 
 /** ゲームの状態と進行。 */
 class Game {
-    var mode by mutableStateOf(Mode.Title); private set
-    var message by mutableStateOf(WELCOME); private set
-    var hint by mutableStateOf(""); private set
-    var busy by mutableStateOf(false); private set
-    var score by mutableFloatStateOf(0f); private set
+    var mode by mutableStateOf(Mode.Title)
+        private set
+    var message by mutableStateOf(WELCOME)
+        private set
+    var hint by mutableStateOf("")
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var score by mutableFloatStateOf(0f)
+        private set
     var line by mutableFloatStateOf(0.55f)
-    var face by mutableStateOf<Face?>(null); private set
-    var elapsed by mutableLongStateOf(0L); private set // オチが始まってからのms
-    var source = Source.Camera; private set
+    var face by mutableStateOf<Face?>(null)
+        private set
+
+    /** オチが始まってからのms */
+    var elapsed by mutableLongStateOf(0L)
+        private set
+    var source = Source.Camera
+        private set
 
     private var tracker: FaceTracker? = null
     private val base = mutableMapOf<String, Float>()
@@ -61,10 +71,14 @@ class Game {
         if (busy) return
         busy = true
         Jingle.unlock()
-        try { block() } catch (e: Throwable) {
+        try {
+            block()
+        } catch (e: Throwable) {
             println(e)
             toTitle("読み込みに失敗しました。\nもう一度おためしください")
-        } finally { busy = false }
+        } finally {
+            busy = false
+        }
     }
 
     private suspend fun load() {
@@ -72,7 +86,11 @@ class Game {
     }
 
     private fun live() {
-        score = 0f; over = 0; face = null; base.clear(); lastFrame = -1.0
+        score = 0f
+        over = 0
+        face = null
+        base.clear()
+        lastFrame = -1.0
         hint = "顔をさがしています"
         Stage.show(source)
         mode = Mode.Live
@@ -87,7 +105,9 @@ class Game {
 
     fun ochi() {
         if (mode != Mode.Live) return
-        startedAt = null; armed = false; elapsed = 0
+        startedAt = null
+        armed = false
+        elapsed = 0
         mode = Mode.Ochi
     }
 
@@ -100,11 +120,13 @@ class Game {
     /** 「おしまい」で放置されたらカメラを切る。次に遊ぶときに開き直す */
     fun restCamera() {
         if (busy || mode != Mode.End) return
-        Stage.stopCamera(); cameraOn = false
+        Stage.stopCamera()
+        cameraOn = false
     }
 
     fun toTitle(text: String = WELCOME) {
-        Stage.stopCamera(); cameraOn = false
+        Stage.stopCamera()
+        cameraOn = false
         Stage.show(null)
         message = text
         mode = Mode.Title
@@ -124,8 +146,14 @@ class Game {
         }
         if (mode == Mode.Ochi) {
             // 直後のフレームの時刻は、時間のかかる顔認識より前のことがある。演出が飛ばないように次のフレームから数える
-            if (!armed) { armed = true; return }
-            val start = startedAt ?: now.also { startedAt = it; Jingle.play() }
+            if (!armed) {
+                armed = true
+                return
+            }
+            val start = startedAt ?: now.also {
+                startedAt = it
+                Jingle.play()
+            }
             elapsed = now - start
             if (elapsed > Ochi.END) mode = Mode.End
         }
@@ -142,7 +170,9 @@ class Game {
         if (found && score > line) {
             if (over == 0L) over = now
             if (now - over > HOLD_MS) ochi()
-        } else over = 0
+        } else {
+            over = 0
+        }
     }
 
     private fun look(): Boolean {
@@ -150,8 +180,11 @@ class Game {
         val old = face
         val best = all.maxByOrNull {
             // オチの最中は同じ人を追い続ける。それ以外は一番こりごりな人
-            if (mode == Mode.Ochi && old != null) -((it.face.x - old.x).let { d -> d * d } + (it.face.y - old.y).let { d -> d * d })
-            else korigori(it.shapes)
+            if (mode == Mode.Ochi && old != null) {
+                -((it.face.x - old.x).let { d -> d * d } + (it.face.y - old.y).let { d -> d * d })
+            } else {
+                korigori(it.shapes)
+            }
         } ?: return false
         face = if (old == null) best.face else Face((old.x + best.face.x) / 2, (old.y + best.face.y) / 2, (old.r + best.face.r) / 2)
         if (all.size > 1) base.clear() // 誰の素の顔か分からなくなるので、1人に戻ったら覚え直す

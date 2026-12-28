@@ -53,7 +53,9 @@ fun IrisOut(game: Game, font: FontFamily) {
 /** object-fit: cover と同じ配置。focus があれば、その顔を中央へ寄せる */
 private fun coverRect(w: Float, h: Float, sw: Int, sh: Int, focus: Face?): Rect {
     if (sw == 0 || sh == 0) return Rect(0f, 0f, w, h)
-    val k = maxOf(w / sw, h / sh); val cw = sw * k; val ch = sh * k
+    val k = maxOf(w / sw, h / sh)
+    val cw = sw * k
+    val ch = sh * k
     val x = (w / 2 - (focus?.x ?: 0.5f) * cw).coerceIn(minOf(w - cw, 0f), 0f)
     val y = (h / 2 - (focus?.y ?: 0.5f) * ch).coerceIn(minOf(h - ch, 0f), 0f)
     return Rect(x, y, x + cw, y + ch)
@@ -71,16 +73,21 @@ private fun DrawScope.iris(t: Long, c: Offset, wanted: Float, measurer: TextMeas
     val shut = ((t - Ochi.SHUT).toFloat() / (Ochi.BLACK - Ochi.SHUT)).coerceIn(0f, 1f)
     r *= 1 - shut * shut
 
-    drawPath(Path().apply {
-        fillType = PathFillType.EvenOdd
-        addRect(Rect(Offset.Zero, size))
-        if (r > 0.5f) addOval(Rect(c, r))
-    }, Color.Black)
+    drawPath(
+        Path().apply {
+            fillType = PathFillType.EvenOdd
+            addRect(Rect(Offset.Zero, size))
+            if (r > 0.5f) addOval(Rect(c, r))
+        },
+        Color.Black,
+    )
     if (t in Ochi.HOLD until Ochi.BLACK) serifu(t - Ochi.HOLD, c.y, small, measurer, font)
 }
 
 private fun DrawScope.serifu(t: Long, cy: Float, r: Float, measurer: TextMeasurer, font: FontFamily) {
-    val above = cy - r; val below = size.height - cy - r; val room = maxOf(above, below)
+    val above = cy - r
+    val below = size.height - cy - r
+    val room = maxOf(above, below)
     val px = minOf(size.width / 11, room / 3.2f)
         .coerceAtLeast(minOf(size.width / 16, size.height / 9)).coerceAtMost(size.height / 6)
     val lh = px * 1.25f

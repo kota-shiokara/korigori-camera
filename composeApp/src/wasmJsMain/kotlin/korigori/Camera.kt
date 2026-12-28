@@ -1,7 +1,5 @@
 package korigori
 
-import kotlin.coroutines.resume
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.await
@@ -19,11 +17,15 @@ import org.w3c.dom.mediacapture.MediaStream
 import org.w3c.dom.mediacapture.MediaStreamConstraints
 import org.w3c.dom.mediacapture.MediaTrackConstraints
 import org.w3c.files.File
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.coroutines.resume
 
 // 画面の下に敷く映像(カメラか写真)。どちらもindex.htmlに置いてあるDOMの要素
 
 // kotlinx-browserにないDOMExceptionの型
-private external interface NamedError : JsAny { val name: String? }
+private external interface NamedError : JsAny {
+    val name: String?
+}
 
 enum class Source { Camera, Photo }
 

@@ -5,6 +5,7 @@
 - 開発: `./gradlew :composeApp:wasmJsBrowserDevelopmentRun`
 - 本番ビルド: `./gradlew :composeApp:wasmJsBrowserDistribution`
   → `composeApp/build/dist/wasmJs/productionExecutable/` (localhost か https で配信する)
+- 書式チェック: `./gradlew ktlintCheck` / 自動で直す: `./gradlew ktlintFormat` (PRでも自動でチェックする)
 
 ## 構成 (`composeApp/src/wasmJsMain/kotlin/korigori/`)
 

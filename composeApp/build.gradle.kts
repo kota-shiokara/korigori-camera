@@ -4,6 +4,7 @@ plugins {
     kotlin("multiplatform")
     kotlin("plugin.compose")
     id("org.jetbrains.compose")
+    id("org.jlleitschuh.gradle.ktlint")
 }
 
 kotlin {
@@ -27,4 +28,9 @@ kotlin {
 compose.resources {
     packageOfResClass = "korigori.res"
     generateResClass = always
+}
+
+ktlint {
+    version = "1.8.0"
+    filter { exclude { it.file.path.contains("/build/") } }
 }

@@ -1,6 +1,5 @@
 package korigori
 
-import kotlin.js.Promise
 import kotlinx.browser.window
 import kotlinx.coroutines.async
 import kotlinx.coroutines.await
@@ -8,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import org.khronos.webgl.Uint8Array
 import org.w3c.dom.HTMLElement
 import org.w3c.fetch.Response
+import kotlin.js.Promise
 
 // MediaPipe Tasks Vision (vendor/vision.js) の型。使う分だけ宣言している
 
@@ -48,7 +48,9 @@ private external interface Landmark : JsAny {
     val y: Double
 }
 
-private external interface Blendshapes : JsAny { val categories: JsArray<Category> }
+private external interface Blendshapes : JsAny {
+    val categories: JsArray<Category>
+}
 
 private external interface Category : JsAny {
     val categoryName: String
@@ -56,9 +58,13 @@ private external interface Category : JsAny {
 }
 
 // kotlinx-browserにないストリームの型
-private external interface ByteStream : JsAny { fun getReader(): ByteReader }
+private external interface ByteStream : JsAny {
+    fun getReader(): ByteReader
+}
 
-private external interface ByteReader : JsAny { fun read(): Promise<ByteChunk> }
+private external interface ByteReader : JsAny {
+    fun read(): Promise<ByteChunk>
+}
 
 private external interface ByteChunk : JsAny {
     val done: Boolean
@@ -101,10 +107,17 @@ class FaceTracker private constructor(private val landmarker: Vision.FaceLandmar
         val result = landmarker.detectForVideo(Stage.element(source), clock)
         val shapes = result.faceBlendshapes.items()
         return result.faceLandmarks.items().mapIndexed { i, points ->
-            var x0 = 1f; var x1 = 0f; var y0 = 1f; var y1 = 0f
+            var x0 = 1f
+            var x1 = 0f
+            var y0 = 1f
+            var y1 = 0f
             for (p in points.items()) {
-                val x = p.x.toFloat(); val y = p.y.toFloat()
-                x0 = minOf(x0, x); x1 = maxOf(x1, x); y0 = minOf(y0, y); y1 = maxOf(y1, y)
+                val x = p.x.toFloat()
+                val y = p.y.toFloat()
+                x0 = minOf(x0, x)
+                x1 = maxOf(x1, x)
+                y0 = minOf(y0, y)
+                y1 = maxOf(y1, y)
             }
             Candidate(
                 Face((x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) / 2),
